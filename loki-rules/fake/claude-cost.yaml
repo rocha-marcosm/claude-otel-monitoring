@@ -1,0 +1,14 @@
+groups:
+  - name: claude_cost
+    interval: 5m
+    rules:
+      # Per-project 5-minute spend (USD). project label preserved.
+      - record: claude:cost_usd:sum5m
+        expr: |
+          sum by (project) (
+            sum_over_time(
+              {service_name="claude-code"} |= "api_request"
+              | logfmt
+              | unwrap cost_usd_micros [5m]
+            )
+          ) / 1000000

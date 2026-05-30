@@ -1,0 +1,45 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    send_batch_size: 8192
+    timeout: 2s
+  transform:
+    log_statements:
+      - context: log
+        statements:
+          # This copies your custom client resource tag into a map Loki can index
+          - set(attributes["client"], resource.attributes["client"]) where resource.attributes["client"] != nil
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    namespace: "claude"
+    resource_to_telemetry_conversion:
+      enabled: true
+
+  otlp_http/loki:
+    endpoint: "http://loki:3100/otlp"
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [batch, transform]
+      exporters: [otlp_http/loki]
+  telemetry:
+    logs:
+      level: "info"
+
