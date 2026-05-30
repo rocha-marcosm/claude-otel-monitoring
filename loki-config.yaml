@@ -6,11 +6,11 @@ server:
 
 common:
   instance_addr: 127.0.0.1
-  path_prefix: /tmp/loki
+  path_prefix: /loki
   storage:
     filesystem:
-      chunks_directory: /tmp/loki/chunks
-      rules_directory: /tmp/loki/rules
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
   replication_factor: 1
   ring:
     kvstore:
@@ -42,10 +42,10 @@ ruler:
     type: local
     local:
       directory: /etc/loki/rules
-  rule_path: /tmp/loki/rules-temp        # rule eval scratch
+  rule_path: /loki/rules-temp            # rule eval scratch
   enable_api: true
   wal:
-    dir: /tmp/loki/ruler-wal             # remote_write WAL (must differ from rule_path)
+    dir: /loki/ruler-wal                 # remote_write WAL (must differ from rule_path)
   remote_write:
     enabled: true
     clients:                             # MAP (plural) — NOT singular `client`
