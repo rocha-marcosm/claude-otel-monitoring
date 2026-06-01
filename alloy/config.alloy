@@ -7,8 +7,9 @@ otelcol.receiver.otlp "receiver" {
   endpoint = "0.0.0.0:4318"
   }
   output {
-  metrics = [otelcol.processor.batch.processing_pipeline.input]
-  logs    = [otelcol.processor.attributes.loki_labels.input]
+    metrics = [otelcol.processor.batch.processing_pipeline.input]
+    logs    = [otelcol.processor.attributes.loki_labels.input]
+    traces  = [otelcol.processor.batch.processing_pipeline.input]
   }
 }
 
@@ -31,9 +32,19 @@ send_batch_size     = 1000
 timeout             = "2s"
 send_batch_max_size = 1500
 
-output {
-  metrics = [otelcol.exporter.prometheus.to_prometheus.input]
-  logs    = [otelcol.exporter.loki.to_loki.input]
+  output {
+    metrics = [otelcol.exporter.prometheus.to_prometheus.input]
+    logs    = [otelcol.exporter.loki.to_loki.input]
+    traces  = [otelcol.exporter.otlp.to_tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "to_tempo" {
+  client {
+    endpoint = "tempo:4317"
+    tls {
+      insecure = true
+    }
   }
 }
 

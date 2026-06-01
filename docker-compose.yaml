@@ -41,6 +41,21 @@ services:
     networks:
       - monitoring
 
+  # --- TEMPO (Trace Storage) — OTLP ingest internal only; Alloy is the public OTLP entrypoint ---
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
+    restart: unless-stopped
+    user: "10001:${MONITORING_GID}"
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ./tempo/data:/data/tempo
+    ports:
+      - "3200:3200"
+    networks:
+      - monitoring
+
   # --- GRAFANA ALLOY (Unified OTel Collector) ---
   alloy:
     image: grafana/alloy:v1.1.1
@@ -56,6 +71,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - tempo
     networks:
       - monitoring
 
@@ -78,6 +94,7 @@ services:
     depends_on:
       - prometheus
       - loki
+      - tempo
     networks:
       - monitoring
 

@@ -7,7 +7,7 @@ providers:
     type: file
     disableDeletion: false
     editable: false
-    updateIntervalSeconds: 30  # Scans the file directory for modifications every 10 seconds
+    updateIntervalSeconds: 30 # Re-read JSON from provisioning path every 30s
     options:
       path: /etc/grafana/provisioning/dashboards/json
 
