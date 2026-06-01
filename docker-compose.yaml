@@ -6,11 +6,12 @@ services:
     image: prom/prometheus:latest
     container_name: prometheus
     restart: unless-stopped
-    group_add:
-      - "${MONITORING_GID}"
+    # nobody (65534) + MONITORING_GID as primary group — host dirs must be chgrp + g+rwx
+    user: "65534:${MONITORING_GID}"
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
+      - --query.active-query-tracker-path=/tmp/queries.active
       - --web.console.libraries=/usr/share/prometheus/console_libraries
       - --web.console.templates=/usr/share/prometheus/consoles
       - --web.enable-remote-write-receiver
@@ -30,8 +31,7 @@ services:
     image: grafana/loki:latest
     container_name: loki
     restart: unless-stopped
-    group_add:
-      - "${MONITORING_GID}"
+    user: "10001:${MONITORING_GID}"
     ports:
       - "3100:3100"
     command: -config.file=/etc/loki/local-config.yaml
