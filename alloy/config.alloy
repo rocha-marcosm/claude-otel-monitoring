@@ -51,7 +51,17 @@ otelcol.exporter.otlp "to_tempo" {
 // 3. Export pipelines converting OTel models into native Prometheus/Loki target blocks
 otelcol.exporter.prometheus "to_prometheus" {
   resource_to_telemetry_conversion = true
-  forward_to                       = [prometheus.remote_write.local_prometheus.receiver]
+  forward_to                       = [prometheus.relabel.drop_unused_metrics.receiver]
+}
+
+prometheus.relabel "drop_unused_metrics" {
+  forward_to = [prometheus.remote_write.local_prometheus.receiver]
+
+  rule {
+    source_labels = ["__name__"]
+    regex         = "claude_code_cost_usage_USD_total"
+    action        = "drop"
+  }
 }
 
 otelcol.exporter.loki "to_loki" {
