@@ -8,7 +8,7 @@ groups:
           sum by (project, service_name) (
             sum_over_time(
               {service_name="claude-code"} |= "api_request"
-              | logfmt
-              | unwrap cost_usd_micros [5m]
+              | json
+              | unwrap attributes_cost_usd_micros [5m]
             )
           ) / 1000000
