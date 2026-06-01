@@ -24,10 +24,6 @@ metrics_generator:
       - url: http://prometheus:9090/api/v1/write
         send_exemplars: true
 
-compactor:
-  compaction:
-    block_retention: 4320h # 180 days — trace block retention (default 14d)
-
 storage:
   trace:
     backend: local
@@ -38,6 +34,8 @@ storage:
 
 overrides:
   defaults:
+    compaction:
+      block_retention: 4320h # 180 days — trace block retention (Tempo 3.0: moved from top-level compactor)
     metrics_generator:
       processors: [span-metrics, service-graphs]
       generate_native_histograms: both
