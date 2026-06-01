@@ -1,4 +1,4 @@
-# Monolithic Tempo — local filesystem storage (bind mount ./tempo/data)
+# Tempo 3.x monolithic — local filesystem (see grafana/tempo example/docker-compose/single-binary)
 stream_over_http_enabled: true
 
 server:
@@ -14,13 +14,6 @@ distributor:
         http:
           endpoint: 0.0.0.0:4318
 
-ingester:
-  max_block_duration: 5m
-
-compactor:
-  compaction:
-    block_retention: 168h
-
 metrics_generator:
   registry:
     external_labels:
@@ -30,8 +23,6 @@ metrics_generator:
     remote_write:
       - url: http://prometheus:9090/api/v1/write
         send_exemplars: true
-  traces_storage:
-    path: /data/tempo/generator/traces
 
 storage:
   trace:
@@ -44,7 +35,8 @@ storage:
 overrides:
   defaults:
     metrics_generator:
-      processors: [service-graphs, span-metrics, local-blocks]
+      processors: [span-metrics, service-graphs]
+      generate_native_histograms: both
 
 usage_report:
   reporting_enabled: false

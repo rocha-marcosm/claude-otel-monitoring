@@ -47,7 +47,7 @@ services:
     container_name: tempo
     restart: unless-stopped
     user: "10001:${MONITORING_GID}"
-    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    command: ["-target=all", "-config.file=/etc/tempo/tempo.yaml"]
     volumes:
       - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
       - ./tempo/data:/data/tempo
