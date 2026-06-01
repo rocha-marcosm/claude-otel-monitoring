@@ -45,7 +45,7 @@ services:
   # --- GRAFANA ALLOY (Unified OTel Collector) ---
   alloy:
     image: grafana/alloy:v1.1.1
-    container_name: monitoring-alloy
+    container_name: alloy
     restart: unless-stopped
     ports:
       - "12345:12345"
