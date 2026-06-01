@@ -1,59 +1,74 @@
 services:
-  otel-collector:
-    image: otel/opentelemetry-collector-contrib:latest
-    container_name: otel-collector
-    command: ["--config=/etc/otel-collector-config.yaml"]
+  # otel-collector replaced by alloy (OTLP on 4317/4318)
+
+  # --- PROMETHEUS (Metrics Storage) ---
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.console.libraries=/usr/share/prometheus/console_libraries
+      - --web.console.templates=/usr/share/prometheus/consoles
+      - --web.enable-remote-write-receiver # Accept Loki and Alloy writes
+      # - "--storage.tsdb.retention.time=30d"
+      # - "--storage.tsdb.retention.size=40GB"
+      # - "--web.enable-lifecycle"
     volumes:
-      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml
+      - ./prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml
+      - ./prometheus/data:/prometheus
     ports:
-      - "4317:4317"   # OTLP gRPC receiver
-      - "4318:4318"   # OTLP HTTP receiver
+      - "9090:9090"
+    networks:
+      - monitoring
+
+  # --- LOKI (Log Storage Engine) ---
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    restart: unless-stopped
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki/data:/loki
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml
+      - ./loki/rules:/etc/loki/rules
+    networks:
+      - monitoring
+
+  # --- GRAFANA ALLOY (Unified OTel Collector) ---
+  alloy:
+    image: grafana/alloy:v1.1.1
+    container_name: monitoring-alloy
+    restart: unless-stopped
+    ports:
+      - "12345:12345" # Alloy self-monitoring / UI port
+      - "4317:4317" # OTel gRPC receiver (where your app streams logs/metrics)
+      - "4318:4318" # OTel HTTP receiver (fallback)
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+    command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
     depends_on:
       - prometheus
       - loki
     networks:
       - monitoring
 
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
-    command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-      - --web.console.libraries=/usr/share/prometheus/console_libraries
-      - --web.console.templates=/usr/share/prometheus/consoles
-      - --web.enable-remote-write-receiver        # Accept Loki ruler writes
-    volumes:
-      - ./prometheus.yaml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    ports:
-      - "9090:9090"
-    networks:
-      - monitoring
-
-  loki:
-    image: grafana/loki:latest
-    container_name: loki
-    ports:
-      - "3100:3100"
-    command: -config.file=/etc/loki/local-config.yaml
-    volumes:
-      - loki_data:/loki
-      - ./loki-config.yaml:/etc/loki/local-config.yaml
-      - ./loki-rules:/etc/loki/rules
-    networks:
-      - monitoring
-
+  # --- GRAFANA (Monitoring Dashboard) ---
   grafana:
     image: grafana/grafana:latest
     container_name: grafana
+    restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=mm230179
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
       - GF_SECURITY_DISABLE_INITIAL_ADMIN_PASSWORD_CHANGE=true
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_USERS_ALLOW_SIGN_UP=false
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning
       - grafana_data:/var/lib/grafana
@@ -64,10 +79,6 @@ services:
       - monitoring
 
 volumes:
-  prometheus_data:
-    driver: local
-  loki_data:
-    driver: local
   grafana_data:
     driver: local
 

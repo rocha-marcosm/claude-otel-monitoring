@@ -1,0 +1,61 @@
+// 1. Declare standard OpenTelemetry receiver listening on gRPC (4317) and HTTP (4318)
+otelcol.receiver.otlp "receiver" {
+  grpc {
+  endpoint = "0.0.0.0:4317"
+  }
+  http {
+  endpoint = "0.0.0.0:4318"
+  }
+  output {
+  metrics = [otelcol.processor.batch.processing_pipeline.input]
+  logs    = [otelcol.processor.attributes.loki_labels.input]
+  }
+}
+
+// Promote OTEL resource attributes (OTEL_RESOURCE_ATTRIBUTES) to Loki stream labels
+otelcol.processor.attributes "loki_labels" {
+  action {
+    key    = "loki.resource.labels"
+    action = "insert"
+    value  = "service.name, project"
+  }
+
+  output {
+    logs = [otelcol.processor.batch.processing_pipeline.input]
+  }
+}
+
+// 2. High-performance batch processor to buffer and optimize writes
+otelcol.processor.batch "processing_pipeline" {
+send_batch_size     = 1000
+timeout             = "2s"
+send_batch_max_size = 1500
+
+output {
+  metrics = [otelcol.exporter.prometheus.to_prometheus.input]
+  logs    = [otelcol.exporter.loki.to_loki.input]
+  }
+}
+
+// 3. Export pipelines converting OTel models into native Prometheus/Loki target blocks
+otelcol.exporter.prometheus "to_prometheus" {
+  resource_to_telemetry_conversion = true
+  forward_to                       = [prometheus.remote_write.local_prometheus.receiver]
+}
+
+otelcol.exporter.loki "to_loki" {
+forward_to = [loki.write.local_loki.receiver]
+}
+
+// 4. Define backend write targets (Prometheus Remote-Write API and Loki API)
+prometheus.remote_write "local_prometheus" {
+  endpoint {
+  url = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+loki.write "local_loki" {
+  endpoint {
+  url = "http://loki:3100/loki/api/v1/push"
+  }
+}

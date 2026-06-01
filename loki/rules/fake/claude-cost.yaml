@@ -2,10 +2,10 @@ groups:
   - name: claude_cost
     interval: 5m
     rules:
-      # Per-project 5-minute spend (USD). project label preserved.
+      # Per-project 5-minute spend (USD). project comes from Loki stream label (Alloy loki.resource.labels).
       - record: claude:cost_usd:sum5m
         expr: |
-          sum by (project) (
+          sum by (project, service_name) (
             sum_over_time(
               {service_name="claude-code"} |= "api_request"
               | logfmt

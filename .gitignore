@@ -2,3 +2,6 @@
 .claude
 .agents
 .gemini
+.env
+
+**/data/**

@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s # Frequent updates for real-time CLI tracking
+  evaluation_interval: 5s
+
+scrape_configs:
+  # Scrapes Grafana Alloy self-metrics
+  - job_name: "alloy"
+    static_configs:
+      - targets: ["alloy:12345"]
+
+  # Internal scrape task for Prometheus health
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
