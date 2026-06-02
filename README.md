@@ -4,13 +4,13 @@ Docker Compose stack for monitoring Claude Code usage via OpenTelemetry.
 
 ## Architecture
 
-```
-Claude Code CLI
-  └─ OTLP (gRPC :4317)
-       └─ OTel Collector
-            ├─ Prometheus (metrics :9090)
-            └─ Loki (logs :3100)
-                 └─ Grafana (dashboards :3000)
+```mermaid
+flowchart LR
+    CC["Claude Code CLI"] -->|"OTLP gRPC :4317"| OC["OTel Collector"]
+    OC -->|metrics| P["Prometheus\n:9090"]
+    OC -->|logs| L["Loki\n:3100"]
+    P --> G["Grafana\n:3000"]
+    L --> G
 ```
 
 ## Quick Start
