@@ -9,8 +9,10 @@ flowchart LR
     CC["Claude Code CLI"] -->|"OTLP gRPC :4317"| A["Grafana Alloy"]
     A -->|metrics| P["Prometheus\n:9090"]
     A -->|logs| L["Loki\n:3100"]
+    A -->|traces| T["Tempo\n:4317"]
     P --> G["Grafana\n:3000"]
     L --> G
+    T --> G
 ```
 
 ## Quick Start
