@@ -6,9 +6,9 @@ Docker Compose stack for monitoring Claude Code usage via OpenTelemetry.
 
 ```mermaid
 flowchart LR
-    CC["Claude Code CLI"] -->|"OTLP gRPC :4317"| OC["OTel Collector"]
-    OC -->|metrics| P["Prometheus\n:9090"]
-    OC -->|logs| L["Loki\n:3100"]
+    CC["Claude Code CLI"] -->|"OTLP gRPC :4317"| A["Grafana Alloy"]
+    A -->|metrics| P["Prometheus\n:9090"]
+    A -->|logs| L["Loki\n:3100"]
     P --> G["Grafana\n:3000"]
     L --> G
 ```
@@ -66,8 +66,8 @@ Add the above exports to `~/.zshrc` or `~/.bashrc` so every Claude Code session 
 ### Verify data is flowing
 
 ```bash
-# Check collector received data
-docker logs otel-collector --tail 20
+# Check Alloy received data
+docker logs alloy --tail 20
 
 # Query Prometheus
 curl 'http://localhost:9090/api/v1/query?query=claude_code_token_usage_tokens_total'
@@ -90,7 +90,7 @@ docker compose up -d --force-recreate prometheus loki
 docker compose up -d
 
 # Logs
-docker logs otel-collector --tail 50
+docker logs alloy --tail 50
 docker logs prometheus --tail 50
 docker logs loki --tail 50
 ```
