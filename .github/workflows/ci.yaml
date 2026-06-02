@@ -83,9 +83,25 @@ jobs:
           check_http "Tempo"       "http://localhost:3200/ready"
           check_http "Grafana"     "http://localhost:3000/api/health"
 
-          # Alloy UI binds to 127.0.0.1:12345 (loopback-only inside container).
-          # Check OTLP HTTP port 4318 instead — it binds to 0.0.0.0 and is reachable from host.
-          check_http "Alloy (OTLP HTTP)" "http://localhost:4318/"
+          # Alloy UI binds to 127.0.0.1:12345 (loopback inside container).
+          # OTLP endpoint returns non-2xx; use TCP check instead.
+          check_tcp() {
+            local name=$1 host=$2 port=$3
+            local max=10 i=0
+            while [ $i -lt $max ]; do
+              if nc -z "$host" "$port" 2>/dev/null; then
+                echo "OK: $name"
+                return 0
+              fi
+              i=$((i+1))
+              echo "Waiting for $name ($i/$max)..."
+              sleep 5
+            done
+            echo "FAIL: $name not reachable at $host:$port"
+            return 1
+          }
+          check_tcp "Alloy gRPC (4317)"  localhost 4317
+          check_tcp "Alloy HTTP (4318)"  localhost 4318
 
       - name: Verify all containers are running (no restarts / exits)
         run: |
