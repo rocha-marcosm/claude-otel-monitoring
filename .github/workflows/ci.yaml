@@ -82,7 +82,23 @@ jobs:
           check_http "Loki"        "http://localhost:3100/ready"
           check_http "Tempo"       "http://localhost:3200/ready"
           check_http "Grafana"     "http://localhost:3000/api/health"
-          check_http "Alloy"       "http://localhost:12345/-/ready"
+
+          # Alloy binds UI to 127.0.0.1:12345 inside container — check via exec
+          check_alloy() {
+            local max=10 i=0
+            while [ $i -lt $max ]; do
+              if docker exec alloy wget -qO- http://127.0.0.1:12345/-/ready > /dev/null 2>&1; then
+                echo "OK: Alloy"
+                return 0
+              fi
+              i=$((i+1))
+              echo "Waiting for Alloy ($i/$max)..."
+              sleep 5
+            done
+            echo "FAIL: Alloy never became healthy"
+            return 1
+          }
+          check_alloy
 
       - name: Verify all containers are running (no restarts / exits)
         run: |
