@@ -25,56 +25,46 @@ Grafana: http://localhost:3000 (admin/admin)
 
 ## Enabling OTel in Claude Code
 
-Official docs: https://docs.claude.ai/en/docs/claude-code/monitoring-usage
+Official docs: https://code.claude.com/docs/en/monitoring-usage
 
-### Required environment variables
+### Configuration via `~/.claude/settings.json`
 
-```bash
-# Enable telemetry
-export CLAUDE_CODE_ENABLE_TELEMETRY=1
+Add the `env` block to your global Claude Code settings to enable telemetry for all sessions:
 
-# Exporters
-export OTEL_METRICS_EXPORTER=otlp
-export OTEL_LOGS_EXPORTER=otlp
-
-# OTLP endpoint (point to your collector)
-export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
-export OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector-host>:4317
-
-# Prometheus expects cumulative metrics
-export OTEL_METRICS_TEMPORALITY_PREFERENCE=cumulative
+```json
+{
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "1",
+    "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA": "1",
+    "OTEL_METRICS_EXPORTER": "otlp",
+    "OTEL_LOGS_EXPORTER": "otlp",
+    "OTEL_TRACES_EXPORTER": "otlp",
+    "OTEL_EXPORTER_OTLP_PROTOCOL": "grpc",
+    "OTEL_EXPORTER_OTLP_ENDPOINT": "http://<host>:4317",
+    "OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE": "cumulative",
+    "OTEL_LOG_USER_PROMPTS": "1",
+    "OTEL_LOG_TOOL_DETAILS": "1",
+    "OTEL_RESOURCE_ATTRIBUTES": "service.name=claude-code,project=default",
+    "OTEL_TRACES_EXPORT_INTERVAL": "1000"
+  }
+}
 ```
 
-### Recommended additions
+### Per-project tagging with `project`
 
-```bash
-# Include tool details and file paths in logs
-export OTEL_LOG_TOOL_DETAILS=1
+`OTEL_RESOURCE_ATTRIBUTES` includes a `project` tag used by the Grafana dashboard to filter and group metrics/logs by project. The global settings set it to `default`.
 
-# Tag telemetry with your project/team
-export OTEL_RESOURCE_ATTRIBUTES="project=my-project,team=platform"
+Override it per project by adding `.claude/settings.local.json` to each project folder:
 
-# Tune export intervals (ms)
-export OTEL_METRIC_EXPORT_INTERVAL=60000
-export OTEL_LOGS_EXPORT_INTERVAL=5000
+```json
+{
+  "env": {
+    "OTEL_RESOURCE_ATTRIBUTES": "service.name=claude-code,project=my-project-name"
+  }
+}
 ```
 
-### Persist via shell profile
-
-Add the above exports to `~/.zshrc` or `~/.bashrc` so every Claude Code session picks them up automatically.
-
-### Verify data is flowing
-
-```bash
-# Check Alloy received data
-docker logs alloy --tail 20
-
-# Query Prometheus
-curl 'http://localhost:9090/api/v1/query?query=claude_code_token_usage_tokens_total'
-
-# Query Loki
-curl 'http://localhost:3100/loki/api/v1/query?query={service_name="claude-code"}'
-```
+Claude Code merges settings from global → project → local, so this override applies only within that directory. `.claude/settings.local.json` is gitignored by default — safe for personal config without committing to the repo.
 
 ---
 
@@ -95,13 +85,21 @@ docker logs prometheus --tail 50
 docker logs loki --tail 50
 ```
 
-## Dashboards
+### Verify data is flowing
+
+```bash
+# Check Alloy received data
+docker logs alloy --tail 20
+
+# Query Prometheus
+curl 'http://localhost:9090/api/v1/query?query=claude_code_token_usage_tokens_total'
+
+# Query Loki
+curl 'http://localhost:3100/loki/api/v1/query?query={service_name="claude-code"}'
+```
+
+## Dashboard
 
 | Dashboard | UID | Source |
 |-----------|-----|--------|
 | Claude Code Usage Dashboard | `claude-code-usage` | Auto-provisioned from `grafana/provisioning/dashboards/json/claude-usage.json` |
-| Claude Code Usage Dashboard 2 | `claude-code-usage-2` | Managed via Grafana MCP; local copy at `grafana/claude-usage-dashboard.json` |
-
-After every MCP push to `claude-code-usage-2`, sync the local copy:
-1. Fetch via `mcp__grafana__get_dashboard_by_uid` (UID: `claude-code-usage-2`)
-2. Overwrite `grafana/claude-usage-dashboard.json`
