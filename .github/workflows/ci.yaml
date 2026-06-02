@@ -40,21 +40,19 @@ jobs:
     name: Docker Compose Test
     runs-on: ubuntu-latest
     needs: [lint-json, lint-yaml]
+    env:
+      MONITORING_GID: "0"
+      GRAFANA_PASSWORD: "ci-test-password"
     steps:
       - uses: actions/checkout@v4
 
       - name: Create required data directories
         run: |
-          mkdir -p prometheus/data
-          mkdir -p loki/data
-          mkdir -p tempo/data
+          mkdir -p prometheus/data loki/data tempo/data
+          chmod -R 777 prometheus/data loki/data tempo/data
 
       - name: Start stack
-        env:
-          MONITORING_GID: "0"
-          GRAFANA_PASSWORD: "ci-test-password"
-        run: |
-          docker compose up -d
+        run: docker compose up -d
         timeout-minutes: 5
 
       - name: Wait for services to be healthy
