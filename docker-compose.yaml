@@ -1,0 +1,107 @@
+services:
+  # otel-collector replaced by alloy (OTLP on 4317/4318)
+
+  # --- PROMETHEUS (Metrics Storage) ---
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    restart: unless-stopped
+    # nobody (65534) + MONITORING_GID as primary group — host dirs must be chgrp + g+rwx
+    user: "65534:${MONITORING_GID}"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.console.libraries=/usr/share/prometheus/console_libraries
+      - --web.console.templates=/usr/share/prometheus/consoles
+      - --web.enable-remote-write-receiver
+      - --storage.tsdb.retention.time=180d
+      # - "--storage.tsdb.retention.size=40GB"
+      # - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus/prometheus.yaml:/etc/prometheus/prometheus.yml
+      - ./prometheus/data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - monitoring
+
+  # --- LOKI (Log Storage Engine) ---
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    restart: unless-stopped
+    user: "10001:${MONITORING_GID}"
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./loki/data:/loki
+      - ./loki/loki-config.yaml:/etc/loki/local-config.yaml
+      - ./loki/rules:/etc/loki/rules
+    networks:
+      - monitoring
+
+  # --- TEMPO (Trace Storage) — OTLP ingest internal only; Alloy is the public OTLP entrypoint ---
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
+    restart: unless-stopped
+    user: "10001:${MONITORING_GID}"
+    command: ["-target=all", "-config.file=/etc/tempo/tempo.yaml"]
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ./tempo/data:/data/tempo
+    ports:
+      - "3200:3200"
+    networks:
+      - monitoring
+
+  # --- GRAFANA ALLOY (Unified OTel Collector) ---
+  alloy:
+    image: grafana/alloy:v1.1.1
+    container_name: alloy
+    restart: unless-stopped
+    ports:
+      - "12345:12345"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+    command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - monitoring
+
+  # --- GRAFANA (Monitoring Dashboard) ---
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - GF_SECURITY_DISABLE_INITIAL_ADMIN_PASSWORD_CHANGE=true
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    networks:
+      - monitoring
+
+volumes:
+  grafana_data:
+    driver: local
+
+networks:
+  monitoring:
+    driver: bridge

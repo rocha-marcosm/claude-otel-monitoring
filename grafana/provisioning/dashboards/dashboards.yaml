@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 'Claude Code Usage'
+    orgId: 1
+    folder: 'Claude Code' # The folder name inside your Grafana UI
+    type: file
+    disableDeletion: false
+    editable: false
+    updateIntervalSeconds: 30 # Re-read JSON from provisioning path every 30s
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+

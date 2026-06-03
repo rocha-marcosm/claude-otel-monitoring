@@ -1,0 +1,360 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "datasource",
+          "uid": "grafana"
+        },
+        "enable": true,
+        "hide": true,
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": true,
+  "panels": [
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 0},
+      "id": 100,
+      "title": "Executive Summary",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${loki}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 40}]},
+          "unit": "currencyUSD"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 0, "y": 1},
+      "id": 1,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum(sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | unwrap attributes_cost_usd_micros [$__range])) / 1000000", "legendFormat": "Total Spend", "queryType": "range", "refId": "A"}],
+      "title": "Total Cost",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "blue", "value": null}]},
+          "unit": "none"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 8, "y": 1},
+      "id": 2,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "count(count_over_time(claude_code_session_count_total{service_name=\"claude-code\", project=~\"$project\"}[$__range]))", "instant": true, "legendFormat": "Total Sessions", "range": false, "refId": "A"}],
+      "title": "Sessions Started",
+      "type": "stat"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "mappings": [],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "orange", "value": 5}, {"color": "green", "value": 15}]},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 6, "w": 8, "x": 16, "y": 1},
+      "id": 3,
+      "options": {"colorMode": "background", "graphMode": "area", "justifyMode": "auto", "orientation": "auto", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "textMode": "auto"},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(increase(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheRead\", project=~\"$project\"}[$__range])) / sum(increase(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheCreation\", project=~\"$project\"}[$__range]))", "legendFormat": "Read/Write Ratio", "range": true, "refId": "A"}],
+      "title": "Cache Reuse Multiplier",
+      "type": "stat"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 7},
+      "id": 101,
+      "title": "Trend Performance over Time (Time Series)",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${loki}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 15, "lineInterpolation": "smooth", "lineWidth": 2},
+          "unit": "currencyUSD"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+      "id": 5,
+      "options": {"tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum(sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | unwrap attributes_cost_usd_micros [$__range])) / 1000000", "legendFormat": "Total Spend (Range)", "queryType": "range", "refId": "A"},
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum(rate({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | unwrap attributes_cost_usd_micros [1h])) * 3600 / 1000000", "legendFormat": "Hourly Spending Speed", "queryType": "range", "refId": "B"}
+      ],
+      "title": "Total Cost & Spend Velocity",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+      "id": 6,
+      "options": {"tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [
+        {"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=~\"input|output\", project=~\"$project\"}[5m]))", "legendFormat": "Standard Tokens (Input/Output)", "range": true, "refId": "A"},
+        {"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheRead\", project=~\"$project\"}[5m]))", "legendFormat": "Read Cache Tokens", "range": true, "refId": "B"},
+        {"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheCreation\", project=~\"$project\"}[5m]))", "legendFormat": "Write Cache Tokens (Creation)", "range": true, "refId": "C"}
+      ],
+      "title": "Token Usage Activity: Standard vs Cache Reads/Writes",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 16},
+      "id": 104,
+      "title": "Cache Efficiency",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2, "spanNulls": true},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 17},
+      "id": 16,
+      "options": {"tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheRead\", project=~\"$project\"}[1h])) / sum(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", type=\"cacheCreation\", project=~\"$project\"}[1h]))", "legendFormat": "Read/Create Ratio", "range": true, "refId": "A"}],
+      "title": "Cache Read/Create Ratio per Interaction",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${loki}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"align": "auto", "cellOptions": {"type": "auto"}},
+          "decimals": 4,
+          "mappings": [],
+          "unit": "currencyUSD"
+        },
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Model"}, "properties": [{"id": "custom.width", "value": 240}, {"id": "unit", "value": "string"}]},
+          {"matcher": {"id": "byName", "options": "Avg / request"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "decimals", "value": 4}]},
+          {"matcher": {"id": "byName", "options": "Cost / 1M tokens"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "decimals", "value": 4}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 17},
+      "id": 17,
+      "options": {"cellHeight": "sm", "footer": {"show": false}, "showHeader": true, "sortBy": [{"desc": true, "displayName": "Avg / request"}]},
+      "targets": [
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "(avg by (attributes_model) (avg_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cost_usd_micros [$__range])) / 1000000) or (avg by (attributes_model) (avg_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_cost_usd_micros [$__range])) / 1000000)", "instant": true, "legendFormat": "{{attributes_model}}", "queryType": "instant", "refId": "A"},
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "(1000000 * (sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cost_usd_micros [$__range])) / 1000000) / (sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_input_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_output_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cache_read_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cache_creation_tokens [$__range])))) or (1000000 * (sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_cost_usd_micros [$__range])) / 1000000) / (sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_input_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_output_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_cache_read_tokens [$__range])) + sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | label_format attributes_model=\"All models\" | unwrap attributes_cache_creation_tokens [$__range]))))", "instant": true, "legendFormat": "{{attributes_model}}", "queryType": "instant", "refId": "C"}
+      ],
+      "title": "Avg Cost per request",
+      "transformations": [
+        {"id": "merge", "options": {}},
+        {"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value #A": "Avg / request", "Value #C": "Cost / 1M tokens", "attributes_model": "Model"}}}
+      ],
+      "type": "table"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 25},
+      "id": 102,
+      "title": "Model Attribution & Distribution",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${loki}"},
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Tokens"}, "properties": [{"id": "unit", "value": "short"}, {"id": "custom.width", "value": 150}]},
+          {"matcher": {"id": "byName", "options": "Cost"}, "properties": [{"id": "unit", "value": "currencyUSD"}, {"id": "custom.width", "value": 120}]}
+        ]
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 26},
+      "id": 14,
+      "options": {"footer": {"show": false}, "sortBy": [{"desc": true, "displayName": "Cost"}]},
+      "targets": [
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_input_tokens [$__range]))\n+\nsum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_output_tokens [$__range]))\n+\nsum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cache_read_tokens [$__range]))\n+\nsum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cache_creation_tokens [$__range]))", "instant": true, "legendFormat": "{{attributes_model}}", "queryType": "instant", "refId": "A"},
+        {"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | attributes_model != \"\" | unwrap attributes_cost_usd_micros [$__range])) / 1000000", "instant": true, "legendFormat": "{{attributes_model}}", "queryType": "instant", "refId": "B"}
+      ],
+      "title": "Tokens & Cost per Model",
+      "transformations": [
+        {"id": "merge", "options": {}},
+        {"id": "groupBy", "options": {"fields": {"Value #A": {"aggregations": ["sum"], "operation": "aggregate"}, "Value #B": {"aggregations": ["sum"], "operation": "aggregate"}, "attributes_model": {"aggregations": [], "operation": "groupby"}}}},
+        {"id": "organize", "options": {"excludeByName": {"Time": true}, "indexByName": {"Value #A (sum)": 1, "Value #B (sum)": 2, "attributes_model": 0}, "renameByName": {"Value #A (sum)": "Tokens", "Value #B (sum)": "Cost", "attributes_model": "Model"}}}
+      ],
+      "type": "table"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2},
+          "unit": "short"
+        }
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 26},
+      "id": 10,
+      "options": {"legend": {"calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "multi", "sort": "desc"}},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum by (model) (label_replace(rate(claude_code_token_usage_tokens_total{service_name=\"claude-code\", project=~\"$project\"}[5m]), \"model\", \"$1\", \"model\", \"(.+)\\\\[.*\\\\]\"))", "legendFormat": "{{model}}", "range": true, "refId": "A"}],
+      "title": "Model Consumption over Time (Token Velocity)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}},
+          "mappings": [],
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 35},
+      "id": 9,
+      "options": {"displayLabels": ["percent", "name"], "legend": {"displayMode": "list", "placement": "right", "showLegend": true, "values": ["percent", "value"]}, "pieType": "pie", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum by (model) (label_replace(increase(claude_code_token_usage_tokens_total{service_name=\"claude-code\", project=~\"$project\"}[$__range]), \"model\", \"$1\", \"model\", \"(.+)\\\\[.*\\\\]\")) > 0", "instant": true, "legendFormat": "{{model}}", "range": false, "refId": "A"}],
+      "title": "Total Token Usage by Model (%)",
+      "type": "piechart"
+    },
+    {
+      "datasource": {"type": "loki", "uid": "${loki}"},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {"hideFrom": {"legend": false, "tooltip": false, "viz": false}},
+          "mappings": [],
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 35},
+      "id": 11,
+      "options": {"displayLabels": ["percent", "name"], "legend": {"displayMode": "list", "placement": "right", "showLegend": true, "values": ["percent", "value"]}, "pieType": "pie", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": false}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": {"type": "loki", "uid": "${loki}"}, "editorMode": "code", "expr": "sum by (attributes_model) (sum_over_time({service_name=\"claude-code\", project=~\"$project\"} |= \"api_request\" | json | unwrap attributes_cost_usd_micros [$__range])) / 1000000", "legendFormat": "{{attributes_model}}", "queryType": "range", "refId": "A"}],
+      "title": "Total Cost by Model (%)",
+      "type": "piechart"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 43},
+      "id": 103,
+      "title": "Daily Cost Breakdown",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "thresholds"},
+          "custom": {
+            "barAlignment": 1,
+            "drawStyle": "line",
+            "fillOpacity": 20,
+            "gradientMode": "scheme",
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "showPoints": "auto",
+            "spanNulls": false
+          },
+          "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "yellow", "value": 15}, {"color": "orange", "value": 25}, {"color": "red", "value": 50}]},
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 44},
+      "id": 15,
+      "options": {"legend": {"calcs": ["sum", "mean", "max"], "displayMode": "table", "placement": "bottom", "showLegend": true}, "tooltip": {"mode": "single", "sort": "none"}},
+      "targets": [{"datasource": {"type": "prometheus", "uid": "${prometheus}"}, "editorMode": "code", "expr": "sum(increase(claude:cost_usd:sum5m{service_name=\"claude-code\", project=~\"$project\"}[1d] offset -1d))", "interval": "1d", "legendFormat": "Daily Cost", "queryType": "range", "refId": "A"}],
+      "timeFrom": "30d",
+      "title": "Daily Cost — Last 30 Days",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": ["claude-code", "financials", "caching"],
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Prometheus",
+        "multi": false,
+        "name": "prometheus",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
+      {
+        "current": {},
+        "hide": 0,
+        "includeAll": false,
+        "label": "Loki",
+        "multi": false,
+        "name": "loki",
+        "options": [],
+        "query": "loki",
+        "refresh": 1,
+        "regex": "",
+        "skipUrlSync": false,
+        "type": "datasource"
+      },
+      {
+        "allValue": ".*",
+        "current": {},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${prometheus}"
+        },
+        "definition": "label_values(claude_code_token_usage_tokens_total{service_name=\"claude-code\"}, project)",
+        "hide": 0,
+        "includeAll": true,
+        "label": "Project",
+        "multi": true,
+        "name": "project",
+        "options": [],
+        "query": {
+          "query": "label_values(claude_code_token_usage_tokens_total{service_name=\"claude-code\"}, project)",
+          "refId": "StandardVariableQuery"
+        },
+        "refresh": 2,
+        "regex": "",
+        "skipUrlSync": false,
+        "sort": 1,
+        "type": "query"
+      }
+    ]
+  },
+  "time": {"from": "now-30d/d", "to": "now"},
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Claude Code Usage Dashboard",
+  "uid": "claude-code-usage",
+  "version": 1
+}

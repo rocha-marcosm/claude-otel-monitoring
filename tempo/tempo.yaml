@@ -1,0 +1,44 @@
+# Tempo 3.x monolithic — local filesystem (see grafana/tempo example/docker-compose/single-binary)
+stream_over_http_enabled: true
+
+server:
+  http_listen_port: 3200
+  log_level: info
+
+distributor:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+  storage:
+    path: /data/tempo/generator/wal
+    remote_write:
+      - url: http://prometheus:9090/api/v1/write
+        send_exemplars: true
+
+storage:
+  trace:
+    backend: local
+    wal:
+      path: /data/tempo/wal
+    local:
+      path: /data/tempo/blocks
+
+overrides:
+  defaults:
+    compaction:
+      block_retention: 4320h # 180 days — trace block retention (Tempo 3.0: moved from top-level compactor)
+    metrics_generator:
+      processors: [span-metrics, service-graphs]
+      generate_native_histograms: both
+
+usage_report:
+  reporting_enabled: false
