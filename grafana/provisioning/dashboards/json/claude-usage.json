@@ -289,6 +289,73 @@
       "timeFrom": "30d",
       "title": "Daily Cost — Last 30 Days",
       "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "gridPos": {"h": 1, "w": 24, "x": 0, "y": 54},
+      "id": 105,
+      "title": "Tool Usage",
+      "type": "row"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 10, "w": 12, "x": 0, "y": 55},
+      "id": 20,
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.7,
+        "groupWidth": 0.7,
+        "legend": {"displayMode": "list", "placement": "bottom", "showLegend": false},
+        "orientation": "horizontal",
+        "tooltip": {"mode": "single", "sort": "none"},
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 200
+      },
+      "targets": [{
+        "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+        "editorMode": "code",
+        "expr": "sort_desc(sum by (tool_name) (sum_over_time(claude:tool_use_total:sum5m{service_name=\"claude-code\", project=~\"$project\"}[$__range])))",
+        "instant": true,
+        "legendFormat": "{{tool_name}}",
+        "range": false,
+        "refId": "A"
+      }],
+      "title": "Tool Usage — Total in Range",
+      "type": "barchart"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+      "fieldConfig": {
+        "defaults": {
+          "color": {"mode": "palette-classic"},
+          "custom": {"drawStyle": "line", "fillOpacity": 10, "lineInterpolation": "smooth", "lineWidth": 2},
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {"h": 10, "w": 12, "x": 12, "y": 55},
+      "id": 21,
+      "options": {
+        "legend": {"calcs": ["sum"], "displayMode": "table", "placement": "right", "showLegend": true},
+        "tooltip": {"mode": "multi", "sort": "desc"}
+      },
+      "targets": [{
+        "datasource": {"type": "prometheus", "uid": "${prometheus}"},
+        "editorMode": "code",
+        "expr": "sum by (tool_name) (claude:tool_use_total:sum5m{service_name=\"claude-code\", project=~\"$project\"})",
+        "legendFormat": "{{tool_name}}",
+        "range": true,
+        "refId": "A"
+      }],
+      "title": "Tool Usage Over Time",
+      "type": "timeseries"
     }
   ],
   "refresh": "5s",
@@ -356,5 +423,5 @@
   "timezone": "browser",
   "title": "Claude Code Usage Dashboard",
   "uid": "claude-code-usage",
-  "version": 1
+  "version": 2
 }

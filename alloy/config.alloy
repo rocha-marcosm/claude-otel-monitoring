@@ -55,7 +55,27 @@ otelcol.exporter.prometheus "to_prometheus" {
 }
 
 otelcol.exporter.loki "to_loki" {
-forward_to = [loki.write.local_loki.receiver]
+  forward_to = [loki.process.extract_tool_name.receiver]
+}
+
+// Extract tool_name from api_response_body spans (tool calls in doubly-escaped JSON body).
+// Only lines with \"name\":\"<PascalCase>\" (Claude tool names) get a tool_name label.
+loki.process "extract_tool_name" {
+  stage.match {
+    selector = `{service_name="claude-code"} |= "tool_use"`
+
+    stage.regex {
+      expression = `\"name\":\"(?P<tool_name>[A-Z][A-Za-z0-9]+)\"`
+    }
+
+    stage.labels {
+      values = {
+        tool_name = "tool_name",
+      }
+    }
+  }
+
+  forward_to = [loki.write.local_loki.receiver]
 }
 
 // 4. Define backend write targets (Prometheus Remote-Write API and Loki API)
