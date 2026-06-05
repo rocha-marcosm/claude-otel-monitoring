@@ -1,0 +1,14 @@
+groups:
+  - name: claude_tool_usage
+    interval: 5m
+    rules:
+      # Count tool-use turns per tool per 5-minute window.
+      # Requires tool_name Loki label set by Alloy loki.process "extract_tool_name".
+      # Note: captures the first tool per response turn (multi-tool turns counted once per dominant tool).
+      - record: claude:tool_use_total:sum5m
+        expr: |
+          sum by (tool_name, project, service_name) (
+            count_over_time(
+              {service_name="claude-code", tool_name!=""}[5m]
+            )
+          )
