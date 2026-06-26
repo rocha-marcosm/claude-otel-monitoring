@@ -1,0 +1,15 @@
+groups:
+  - name: opencode_cost
+    interval: 5m
+    rules:
+      # Per-project 5-minute spend (USD). project comes from Loki stream label (Alloy loki.resource.labels).
+      # opencode plugin emits cost in USD directly (attributes_cost_usd), so NO /1000000 division (unlike claude-code micros).
+      - record: opencode:cost_usd:sum5m
+        expr: |
+          sum by (project, service_name) (
+            sum_over_time(
+              {service_name="opencode"} |= "api_request"
+              | json
+              | unwrap attributes_cost_usd [5m]
+            )
+          )
