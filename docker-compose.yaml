@@ -68,6 +68,8 @@ services:
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
     command: run --storage.path=/var/lib/alloy/data /etc/alloy/config.alloy
+    environment:
+          - DETERRA_INGEST_CREDENTIAL=${DETERRA_INGEST_CREDENTIAL}
     depends_on:
       - prometheus
       - loki

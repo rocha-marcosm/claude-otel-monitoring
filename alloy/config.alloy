@@ -33,9 +33,9 @@ timeout             = "2s"
 send_batch_max_size = 1500
 
   output {
-    metrics = [otelcol.exporter.prometheus.to_prometheus.input]
-    logs    = [otelcol.exporter.loki.to_loki.input]
-    traces  = [otelcol.exporter.otlp.to_tempo.input]
+    metrics = [otelcol.exporter.prometheus.to_prometheus.input, otelcol.processor.attributes.deterra_content_filter.input]
+    logs    = [otelcol.exporter.loki.to_loki.input, otelcol.processor.attributes.deterra_content_filter.input]
+    traces  = [otelcol.exporter.otlp.to_tempo.input, otelcol.processor.attributes.deterra_content_filter.input]
   }
 }
 
@@ -68,5 +68,51 @@ prometheus.remote_write "local_prometheus" {
 loki.write "local_loki" {
   endpoint {
   url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+//4. Export to DeTerra
+
+otelcol.auth.basic "deterra" {
+  username = "ten_01KX3R2VTMMRX5XMV95FD2TM1E"
+  password = env("DETERRA_INGEST_CREDENTIAL")
+}
+
+otelcol.exporter.otlphttp "deterra" {
+  client {
+    endpoint = "https://otlp.staging.deterra.ai"
+    auth     = otelcol.auth.basic.deterra.handler
+  }
+
+  sending_queue {
+    queue_size = 1000
+  }
+
+  retry_on_failure {
+    max_elapsed_time = "30m"
+  }
+}
+
+otelcol.processor.attributes "deterra_content_filter" {
+  action {
+    key    = "prompt"
+    action = "delete"
+  }
+  action {
+    key    = "body"
+    action = "delete"
+  }
+  action {
+    key    = "response"
+    action = "delete"
+  }
+  action {
+    key    = "user_prompt"
+    action = "delete"
+  }
+  output {
+    logs    = [otelcol.exporter.otlphttp.deterra.input]
+    metrics = [otelcol.exporter.otlphttp.deterra.input]
+    traces  = [otelcol.exporter.otlphttp.deterra.input]
   }
 }
